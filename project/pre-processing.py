@@ -11,21 +11,26 @@ HEADERS = ['Time (s)', 'Acceleration x (m/s^2)', 'Acceleration y (m/s^2)', 'Acce
 # want to normalize only acceleration data
 # functional : 30-3-2025
 # i am not writing tests i cant be bothered
+# probably should be part of section 5
 def normalize(dataframe):
     sc = preprocessing.StandardScaler()
 
+    # isolate time data
     time = dataframe.iloc[:, 0]
+    # isolate acceleration data
     accel_data = dataframe.iloc[:, 1:]
     # this makes dataframe a array not a dataframe !annoying!
     accel_data = sc.fit_transform(accel_data)
 
     accel_data = pd.DataFrame(accel_data)
 
+    # why is axis=1 neccessary ? i dont know !
     dataframe = pd.concat([time, accel_data], axis=1)
 
     return dataframe
 
 
+# basic plot function to make sure that everything is not totally crazy
 def plot_data(x, y, sma):
     fig, ax = plt.subplots(figsize=(10, 10))
     ax.plot(x, y, linewidth=0.5, label="raw")
@@ -37,7 +42,7 @@ def plot_data(x, y, sma):
 def rolling_filter(dataframe):
     window_size = 250
 
-    y = dataframe.iloc[:, 4]
+    y = dataframe.iloc[:, 1:]
 
     y_sma = y.rolling(window_size).mean()
 
@@ -49,7 +54,7 @@ def rolling_filter(dataframe):
     # data_no_time = pd.DataFrame(data_no_time)
     # y_sma5 = data_no_time.rolling(window_size).mean()
 
-    #fig, ax = plt.subplots(figsize=(10, 10))
+    # fig, ax = plt.subplots(figsize=(10, 10))
     x = dataframe.iloc[:, 0]
 
     plot_data(x, y, y_sma)
@@ -65,7 +70,7 @@ def rolling_filter(dataframe):
     # plt.show()
 
 
-with h5py.File('./hdf5_data.h5', 'r') as hdf:
+with h5py.File('./hdf5_data.h5', 'r+') as hdf:
     raw = hdf.get('Raw data')
 
     for i in raw.items():
@@ -76,13 +81,31 @@ with h5py.File('./hdf5_data.h5', 'r') as hdf:
             df = pd.DataFrame(data, columns=HEADERS)
             print(df.isna().sum())
 
-            #df_sma = rolling_filter(df)
+            df_sma = rolling_filter(df)
 
-            print("pre-normalization: ")
-            print(df.mean(axis=0))
-            normalized_df = normalize(df)
-            # normalized_df = pd.DataFrame(normalized_df)
-            print("post-normalization: ")
-            print(normalized_df.mean(axis=0))
+            # !!! ONLY UNCOMMENT IF YOU MESSED UP AND NEED TO DELETE THE DATASETS !!!
+            # del hdf['Pre-processed data/' + i[0] + "/" + a[0]]
 
-            rolling_filter(normalized_df)
+            # This creates the datasets, uncomment if needed
+            # pre_processed = hdf.get('Pre-processed data/' + i[0])
+            # pre_processed.create_dataset(a[0], data=df_sma)
+
+            # add the sma data to the hdf5
+            # ASSUMES THAT THE DATASET ALREADY EXISTS
+            pre_processed = hdf.get('Pre-processed data/' + i[0] + "/" + a[0])
+            pre_processed[...] = df_sma
+
+            # for debugging
+            # print(pre_processed)
+
+            # print("pre-normalization: ")
+            # print(df.mean(axis=0))
+            # normalized_df = normalize(df)
+            # # normalized_df = pd.DataFrame(normalized_df)
+            # print("post-normalization: ")
+            # print(normalized_df.mean(axis=0))
+            #
+            # rolling_filter(normalized_df)
+
+    # for debugging purposes
+    print(list(hdf['Pre-processed data/'].items()))
