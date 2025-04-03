@@ -3,6 +3,20 @@ import pandas as pd
 import math
 import random
 
+
+def segment_data(hdf_data, window_size):
+    samples_per_window_size = math.ceil(window_size * (hdf_data.len() / hdf_data[-1][0]))
+
+    num_groups = math.ceil(hdf_data.len() / samples_per_window_size)
+
+    dataset_counter = 0
+
+    for b in range(num_groups):
+        df = pd.DataFrame(data[(samples_per5sec * b) : (samples_per5sec * (b + 1)), :])
+
+        dataset_counter = dataset_counter + 1
+
+
 with h5py.File('./hdf5_data.h5', 'r+') as hdf:
 
     # train = hdf.create_group('Segmented data/Train')
